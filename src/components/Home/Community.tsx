@@ -1,4 +1,5 @@
-import { Input } from 'antd'
+import { Input, message } from 'antd'
+import { subscribeMail, validEmail } from 'api/subscription'
 import { NormalButton } from 'components/Button'
 import { KCC } from 'constants/index'
 import { Trans, useTranslation } from 'next-i18next'
@@ -8,9 +9,6 @@ import styled from 'styled-components'
 import DiscordIcon from '../Svg/Icons/DiscordIcon'
 import TelegramIcon from '../Svg/Icons/TelegramIcon'
 import TwitterIcon from '../Svg/Icons/TwitterIcon'
-
-import { message } from 'antd'
-import axios, { AxiosResponse } from 'axios'
 import { MediumnIcon } from 'components/Svg'
 
 const Wrap = styled.div`
@@ -167,7 +165,7 @@ const SubscribeWrap = styled.div`
   justify-self: flex-start;
   align-self: stretch;
   margin-left: 12px;
-  padding: 55px 45px 0 60px;
+  padding: 55px 45px 32px 60px;
   background: url('/images/home/logoprint-green.webp') bottom right no-repeat,
     #fff;
   background-size: 263px 178px;
@@ -226,18 +224,6 @@ const StyledInput = styled(Input)`
   font-size: 18px;
 `
 
-async function subscribeMail(email: string) {
-  const response: AxiosResponse<any> = await axios({
-    method: 'post',
-    url: KCC.MAIL_SUBSCRIBE_PROXY,
-    data: {
-      email_address: email,
-      status: 'subscribed',
-    },
-  })
-  return response
-}
-
 const Community: React.FC = () => {
   const { t } = useTranslation()
   const initHoverState = new Array(4).fill(false)
@@ -245,7 +231,21 @@ const Community: React.FC = () => {
   const [email, setEmail] = React.useState<string>('')
   const [count, setCount] = React.useState<number>(0)
   const [disable, setDisable] = React.useState<boolean>(false)
-  const [, setSubscribed] = React.useState<boolean>(false)
+  const captcha = React.useRef<HTMLDivElement>(null)
+  const widget = React.useRef<number | null>(null)
+  const submitting = React.useRef(false)
+
+  const showCaptcha = () => {
+    const api = window.grecaptcha
+    if (!api?.ready || !captcha.current || widget.current !== null) return
+    api.ready(() => {
+      if (!captcha.current || widget.current !== null) return
+      widget.current = api.render(captcha.current, {
+        sitekey: KCC.RECAPTCHA_SITE_KEY,
+        size: captcha.current.clientWidth < 304 ? 'compact' : 'normal',
+      })
+    })
+  }
 
   const mediaList: any[] = React.useMemo(() => {
     return [
@@ -303,25 +303,35 @@ const Community: React.FC = () => {
     setHoverList(() => stateList)
   }
 
-  const subscribe = async (email: string) => {
-    const emailReg = /^([a-zA-Z0-9_-])+@([a-zA-Z0-9_-])+(.[a-zA-Z0-9_-])+/
-
-    if (!emailReg.test(email)) {
-      message.error(t(`KCC_home_email_failed`))
-      return false
+  const subscribe = async () => {
+    if (submitting.current) return
+    const address = email.trim()
+    if (!validEmail(address)) {
+      message.error(t('KCC_home_email_failed'))
+      return
     }
+
+    const api = window.grecaptcha
+    const id = widget.current
+    const token = id === null ? '' : api?.getResponse(id)
+    if (!token || id === null) {
+      showCaptcha()
+      message.warning(t(api?.ready ? 'KCC_home_email_captcha' : 'KCC_home_email_error'))
+      return
+    }
+
+    submitting.current = true
     setDisable(true)
     try {
-      const response = await subscribeMail(email)
-      if (response.data.status === 400) {
-        message.warning(t(`${response.data.detail}`))
-      } else {
-        message.success(t(`KCC_home_email_success`))
-        setSubscribed(() => true)
-        setEmail(() => '')
-      }
+      await subscribeMail(address, token)
+      message.success(t('KCC_home_email_success'))
+      setEmail('')
+    } catch {
+      message.error(t('KCC_home_email_error'))
     } finally {
+      submitting.current = false
       setDisable(false)
+      if (captcha.current) api.reset(id)
     }
   }
 
@@ -360,16 +370,25 @@ const Community: React.FC = () => {
             })}
           </MediaGrid>
           <SubscribeWrap>
-            <SubscribeTitle>{t('KCC_home_email_title')}</SubscribeTitle>
+            <SubscribeTitle id="mail-subscription-title">
+              {t('KCC_home_email_title')}
+            </SubscribeTitle>
             <SubscribeDesc>{t('KCC_home_email_subtitle')}</SubscribeDesc>
             <StyledInput
               type="email"
+              aria-labelledby="mail-subscription-title"
+              autoComplete="email"
+              maxLength={254}
+              disabled={disable}
+              onFocus={showCaptcha}
               size="large"
               value={email}
               onChange={(e) => setEmail(() => e.target.value)}
             />
+            <div ref={captcha} style={{ marginTop: email ? 12 : 0 }} />
             <NormalButton
-              onClick={subscribe.bind(null, email)}
+              onClick={subscribe}
+              disabled={disable}
               style={{ marginTop: '22px' }}
               loading={disable}
             >
