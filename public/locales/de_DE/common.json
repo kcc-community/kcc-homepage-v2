@@ -127,6 +127,8 @@
   "KCC_home_email_failed": "Ungültiges E-Mail-Format.",
   "KCC_home_email_captcha": "Bitte schließen Sie zuerst die Sicherheitsprüfung ab.",
   "KCC_home_email_error": "Ihre Anfrage konnte nicht bearbeitet werden. Bitte versuchen Sie es später erneut.",
+  "KCC_home_captcha_unavailable": "Die Sicherheitsprüfung konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+  "KCC_home_captcha_retry": "Erneut prüfen",
   "KCC_home_manu_dapp": "Finden Sie Top-dApps auf KCC.",
   "View More": "Mehr anzeigen",
   "End": "Seitenende",
