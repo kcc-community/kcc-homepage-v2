@@ -14,6 +14,9 @@ async page => {
         field.type = 'checkbox'
         field.setAttribute('aria-label', 'Local test verification')
         field.dataset.size = options.size
+        if (options['error-callback']) {
+          field.addEventListener('mock-error', options['error-callback'])
+        }
         if (typeof el === 'string') el = document.getElementById(el)
         el.appendChild(field)
         return 0
@@ -27,13 +30,16 @@ async page => {
     log.push(name)
   }
   let mode = 'success'
-  let captchaLoaded = true
+  let sdk = 'ready'
   const handler = async route => {
     const req = route.request()
     const url = new URL(req.url())
     if (url.origin === home) return route.continue()
     if (url.hostname === 'recaptcha.net' && url.pathname === '/recaptcha/api.js') {
-      return route.fulfill({contentType: 'application/javascript', body: captchaLoaded ? captchaMock : ''})
+      if (sdk === 'offline') return route.abort('failed')
+      const stalled = 'window.grecaptcha = {ready(cb) { window.lateReady = cb }}'
+      const body = sdk === 'stalled' ? stalled : captchaMock + ';window.lateReady?.()'
+      return route.fulfill({contentType: 'application/javascript', body})
     }
     if (url.hostname === 'mailsubscribe.kcc.io') {
       const headers = {'Access-Control-Allow-Origin': home, 'Access-Control-Allow-Methods':'POST', 'Access-Control-Allow-Headers':'content-type'}
@@ -113,14 +119,32 @@ async page => {
     await email.fill(example)
     await verify.waitFor()
     check(await verify.getAttribute('data-size')==='compact','narrow display')
-    captchaLoaded = false
+    sdk = 'stalled'
     await page.reload()
-    await email.fill(example)
     const prev = calls.length
+    const retry = page.getByRole('button', {name:'Retry verification'})
+    await email.fill(example)
+    await send.waitFor()
+    await send.dispatchEvent('click')
+    await retry.waitFor({timeout:11000})
+    check(await send.isDisabled() && calls.length === prev, 'stalled SDK times out safely')
+    sdk = 'offline'
+    await retry.click()
+    await retry.waitFor()
+    check(await email.inputValue() === example && calls.length === prev, 'failed retry preserves address')
+    sdk = 'ready'
+    await retry.click()
+    await verify.waitFor()
+    check(await verify.count() === 1 && calls.length === prev, 'retry renders once without subscribing')
+    await verify.dispatchEvent('mock-error')
+    await retry.waitFor()
+    await retry.click()
+    await verify.waitFor()
+    check(await verify.count() === 1 && await send.isEnabled(), 'widget error can be retried')
+    await verify.check()
     await send.click()
-    await notice(failText)
-    check(calls.length === prev, 'captcha unavailable fails closed')
-    captchaLoaded = true
+    await notice('Subscription successful.')
+    check(calls.length === prev + 1, 'only explicit verified submission is sent')
     await page.setViewportSize({width:1280,height:850})
     for (const path of ['/apps', '/proof', '/gas-revenue', '/apps/submit']) {
       await page.goto(home + path)
