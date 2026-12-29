@@ -1,4 +1,5 @@
-import { Input, message } from 'antd'
+import { Button, Input, message, Spin } from 'antd'
+import { useSubscriptionCaptcha } from './useSubscriptionCaptcha'
 import { subscribeMail, validEmail } from 'api/subscription'
 import { NormalButton } from 'components/Button'
 import { KCC } from 'constants/index'
@@ -231,21 +232,10 @@ const Community: React.FC = () => {
   const [email, setEmail] = React.useState<string>('')
   const [count, setCount] = React.useState<number>(0)
   const [disable, setDisable] = React.useState<boolean>(false)
-  const captcha = React.useRef<HTMLDivElement>(null)
-  const widget = React.useRef<number | null>(null)
+  const captcha = useSubscriptionCaptcha()
   const submitting = React.useRef(false)
-
-  const showCaptcha = () => {
-    const api = window.grecaptcha
-    if (!api?.ready || !captcha.current || widget.current !== null) return
-    api.ready(() => {
-      if (!captcha.current || widget.current !== null) return
-      widget.current = api.render(captcha.current, {
-        sitekey: KCC.RECAPTCHA_SITE_KEY,
-        size: captcha.current.clientWidth < 304 ? 'compact' : 'normal',
-      })
-    })
-  }
+  const loadingCaptcha = captcha.status === 'loading'
+  const captchaFailed = captcha.status === 'error'
 
   const mediaList: any[] = React.useMemo(() => {
     return [
@@ -311,12 +301,15 @@ const Community: React.FC = () => {
       return
     }
 
-    const api = window.grecaptcha
-    const id = widget.current
-    const token = id === null ? '' : api?.getResponse(id)
-    if (!token || id === null) {
-      showCaptcha()
-      message.warning(t(api?.ready ? 'KCC_home_email_captcha' : 'KCC_home_email_error'))
+    const widget = captcha.widget.current
+    if (!widget) {
+      if (captcha.status === 'idle') captcha.start()
+      return
+    }
+
+    const token = widget.read()
+    if (!token) {
+      if (captcha.widget.current === widget) message.warning(t('KCC_home_email_captcha'))
       return
     }
 
@@ -331,7 +324,7 @@ const Community: React.FC = () => {
     } finally {
       submitting.current = false
       setDisable(false)
-      if (captcha.current) api.reset(id)
+      if (captcha.widget.current === widget) widget.reset()
     }
   }
 
@@ -380,15 +373,28 @@ const Community: React.FC = () => {
               autoComplete="email"
               maxLength={254}
               disabled={disable}
-              onFocus={showCaptcha}
+              onFocus={captcha.status === 'idle' ? captcha.start : undefined}
               size="large"
               value={email}
               onChange={(e) => setEmail(() => e.target.value)}
             />
-            <div ref={captcha} style={{ marginTop: email ? 12 : 0 }} />
+            <div ref={captcha.container} style={{ marginTop: email ? 12 : 0 }} />
+            {loadingCaptcha && (
+              <div role="status">
+                <Spin size="small" /> {t('Google Captcha')}…
+              </div>
+            )}
+            {captchaFailed && (
+              <div role="alert">
+                {t('KCC_home_captcha_unavailable')}
+                <Button type="link" disabled={disable} onClick={captcha.start}>
+                  {t('KCC_home_captcha_retry')}
+                </Button>
+              </div>
+            )}
             <NormalButton
               onClick={subscribe}
-              disabled={disable}
+              disabled={disable || loadingCaptcha || captchaFailed}
               style={{ marginTop: '22px' }}
               loading={disable}
             >
