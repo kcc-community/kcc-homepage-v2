@@ -127,6 +127,8 @@
   "KCC_home_email_failed": "Invalid email format.",
   "KCC_home_email_captcha": "Please complete the verification before subscribing.",
   "KCC_home_email_error": "We could not process your request. Please try again later.",
+  "KCC_home_captcha_unavailable": "Verification could not load. Check your connection and try again.",
+  "KCC_home_captcha_retry": "Retry verification",
   "KCC_home_manu_dapp": "Find top dApps on KCC.",
   "View More": "View More",
   "End": "End of Page",
