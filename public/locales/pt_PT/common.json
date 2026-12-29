@@ -125,6 +125,8 @@
   "KCC_common_page_failed": "Informe um número válido.",
   "KCC_home_email_success": "Assinatura realizada com sucesso.",
   "KCC_home_email_failed": "Formato de e-mail inválido.",
+  "KCC_home_email_captcha": "Conclua a verificação antes de subscrever.",
+  "KCC_home_email_error": "Não foi possível processar o pedido. Tente novamente mais tarde.",
   "KCC_home_manu_dapp": "Encontre os principais dApps na KCC.",
   "View More": "Ver mais",
   "End": "Fim da página",
