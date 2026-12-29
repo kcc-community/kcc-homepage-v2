@@ -2,7 +2,7 @@ import { message } from 'antd'
 import React from 'react'
 import styled from 'styled-components'
 import { useTranslation } from 'next-i18next'
-import { isClient } from 'constants/index'
+import { isClient, KCC } from 'constants/index'
 
 const Wrap = styled.div``
 
@@ -22,7 +22,7 @@ const GoogleCaptcha: React.FC<{
       console.log('captchaId', captchaId)
       if (!token && char && window?.grecaptcha && !rendered) {
         const cid = window?.grecaptcha?.render('captcha', {
-          sitekey: '6LeOBWgjAAAAABbXn2QM7GtdTu7ugAQwOJRPCuzG',
+          sitekey: KCC.RECAPTCHA_SITE_KEY,
         })
         rendered = true
         setCaptchaId(() => cid)
