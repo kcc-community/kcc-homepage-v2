@@ -40,8 +40,8 @@ export default class MyDocument extends Document {
             rel="apple-touch-icon"
             href="/images/logo/Icon/KuCoinCommunityChain_Icon.png"
           />
-          <link rel="preconnect" href="https:fonts.googleapis.com" />
-          <link rel="preconnect" href="https:fonts.gstatic.com" />
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" />
           <link
             href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;700&display=swap"
             rel="stylesheet"
@@ -67,7 +67,7 @@ export default class MyDocument extends Document {
           />
           <link rel="manifest" href="/manifest.json" />
           <Script
-            src="//recaptcha.net/recaptcha/api.js?hl=en"
+            src="https://recaptcha.net/recaptcha/api.js?hl=en"
             strategy="beforeInteractive"
           />
         </Head>
