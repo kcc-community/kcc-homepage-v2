@@ -127,6 +127,8 @@
   "KCC_home_email_failed": "電郵格式無效。",
   "KCC_home_email_captcha": "請先完成人機驗證。",
   "KCC_home_email_error": "無法處理您的請求，請稍後再試。",
+  "KCC_home_captcha_unavailable": "無法載入驗證碼，請檢查網絡連線後再試。",
+  "KCC_home_captcha_retry": "重新載入驗證碼",
   "KCC_home_manu_dapp": "在 KCC 上獲取熱門 dApp。",
   "View More": "查看更多",
   "End": "結束",
